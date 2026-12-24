@@ -27,7 +27,12 @@ export async function onRequestPost({ request, env }) {
     body: JSON.stringify(payload),
   });
 
-  const adminMail = { from, to: [to], reply_to: replyTo, subject, text: body };
+  // mail aan de studio: bij een boeking staat "Nieuwe boeking" in onderwerp en afzendernaam (de klant krijgt zijn eigen bevestiging hieronder)
+  const isBooking = d.type === "boeking";
+  const addr = (from.match(/<([^>]+)>/) || [])[1] || from;
+  const adminFrom = isBooking ? "Nieuwe boeking Photostudio62 <" + addr + ">" : from;
+  const adminSubject = isBooking ? "Nieuwe boeking: " + subject.replace(/^(Aanvraag|Request)\s+/i, "") : subject;
+  const adminMail = { from: adminFrom, to: [to], reply_to: replyTo, subject: adminSubject, text: body };
   const att = d.attachment;
   if (att && att.content && att.filename) adminMail.attachments = [{ filename: clean(att.filename, 150), content: String(att.content) }];
   // meerdere bijlagen (albumfoto's): maximaal 40 stuks en ca. 38 MB in totaal
